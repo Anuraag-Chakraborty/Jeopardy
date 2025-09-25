@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jeopardy React Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: #050520;
+      position: relative;
+      color: white;
+      margin: 0;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: transparent;
+      z-index: -1;
+    }
+
+    .category-header {
+      color: white;
+      text-align: center;
+      font-weight: bold;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      font-size: 18px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      text-transform: uppercase;
+    }
+
+    .value-cell {
+      background-color: #2e0f4e;
+      color: #FFD700;
+      font-size: 32px;
+      font-weight: bold;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 5px;
+      border: 2px solid #00FFFF;
+      border-radius: 5px;
+      transition: all 0.18s ease;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .value-cell:hover {
+      background-color: #4b1c72;
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+
+    .value-cell.answered {
+      background-color: #4a4a4a !important;
+      color: #cfcfcf !important;
+      border-color: #3b3b3b !important;
+      pointer-events: none;
+      cursor: default;
+      text-shadow: none;
+      transform: none;
+    }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      padding: 18px;
+      max-width: 1200px;
+      margin: 40px auto;
+      box-sizing: border-box;
+    }
+
+    .game-controls {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .modal {
+      display: flex;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .modal-content {
+      background-color: #2e0f4e;
+      padding: 26px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 820px;
+      color: white;
+      text-align: center;
+      font-size: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      border: 3px #00ffff;
+    }
+
+    .question-value {
+      color: #ffcc00;
+      font-size: 34px;
+      margin-bottom: 12px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+      font-weight: 700;
+    }
+
+    #questionText {
+      user-select: none;
+      min-height: 3em;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .answer-input {
+      margin-top: 12px;
+      padding: 12px;
+      font-size: 18px;
+      width: 80%;
+      max-width: 640px;
+      border-radius: 6px;
+      border: none;
+      color: white;
+      background-color: #2e0f4e;
+      outline: none;
+    }
+
+    .submit-btn {
+      background: linear-gradient(90deg, #00ffff, #00bcd4);
+      color: #ffffff;
+      box-shadow: 0 0 12px #19cfff99, 0 0 2px #2363fb77;
+      border: none;
+      outline: none;
+      transition: background 0.15s, box-shadow 0.1s, transform 0.1s;
+      margin-top: 16px;
+      padding: 12px 22px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-right: 10px;
+    }
+    .submit-btn:hover, .submit-btn:focus {
+      background: linear-gradient(90deg, #2363fb 10%, #19cfff 90%);
+      box-shadow: 0 0 20px #19cfffcc, 0 0 8px #2363fb99;
+      color: #fff;
+      transform: translateY(-3px) scale(1.07);
+    }
+
+    .skip-btn {
+      background: linear-gradient(90deg, #5f5f8b 0%, #7674a8 100%);
+      color: #e5e5f7;
+      box-shadow: 0 0 10px #5f5f8baa, 0 0 1.5px #7674a877;
+      border: none;
+      outline: none;
+      transition: background 0.17s, box-shadow 0.1s, transform 0.1s;
+      margin-top: 16px;
+      padding: 12px 22px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .skip-btn:hover, .skip-btn:focus {
+      background: linear-gradient(90deg, #7674a8 0%, #5f5f8b 100%);
+      box-shadow: 0 0 16px #7674a8cc, 0 0 7px #5f5f8baa;
+      color: #fff;
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    .correct {
+      color: #4caf50;
+      font-weight: 600;
+    }
+
+    .incorrect {
+      color: #ff5252;
+      font-weight: 600;
+    }
+
+    .score-badge {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 1001;
+      background-color: #2e0f4e;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+
+    @media (max-width: 900px) {
+      .game-board {
+        grid-template-columns: repeat(3, 1fr);
+        margin: 24px auto;
+      }
+      .category-header { font-size: 14px; height: 60px; }
+      .value-cell { height: 84px; font-size: 24px; margin: 6px; }
+    }
+
+    @media (max-width: 600px) {
+      .game-board {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <canvas id="starfieldCanvas" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:-2;pointer-events:none"></canvas>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    function initStarfield() {
+      const canvas = document.getElementById('starfieldCanvas');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      let stars = [];
+      let mouseX = 0;
+      let mouseY = 0;
+
+      const resizeCanvas = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        generateStars();
+      };
+
+      const generateStars = () => {
+        stars = [];
+        const starCount = Math.floor((window.innerWidth * window.innerHeight) / 8000);
+        
+        for (let i = 0; i < starCount; i++) {
+          stars.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            size: Math.random() * 2 + 0.5,
+            opacity: Math.random() * 0.8 + 0.2,
+            twinkleSpeed: Math.random() * 0.02 + 0.005,
+          });
+        }
+      };
+
+      const handleMouseMove = (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      };
+
+      const animate = (time) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        stars.forEach((star, index) => {
+          const parallaxX = star.x + mouseX * star.size * 10;
+          const parallaxY = star.y + mouseY * star.size * 10;
+          
+          const twinkle = Math.sin(time * star.twinkleSpeed + index) * 0.3 + 0.7;
+          const currentOpacity = star.opacity * twinkle;
+          
+          ctx.beginPath();
+          ctx.arc(parallaxX, parallaxY, star.size, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${currentOpacity})`;
+          ctx.fill();
+          
+          if (star.size > 1.5) {
+            ctx.beginPath();
+            ctx.arc(parallaxX, parallaxY, star.size * 2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(0, 255, 238, ${currentOpacity * 0.3})`;
+            ctx.fill();
+          }
+        });
+        
+        requestAnimationFrame(animate);
+      };
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('mousemove', handleMouseMove);
+      requestAnimationFrame(animate);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initStarfield);
+    } else {
+      initStarfield();
+    }
+
+    const categories = [
+      { id: 1, name: "HISTORY" },
+      { id: 2, name: "SCIENCE" },
+      { id: 3, name: "MOVIES" },
+      { id: 4, name: "LITERATURE" },
+      { id: 5, name: "GEOGRAPHY" },
+      { id: 6, name: "SPORTS" },
+    ];
+
+    const questionsData = {
+      1: [
+        { id: "1-200", value: 200, question: "This country was the first to give women the right to vote", answer: "New Zealand" },
+        { id: "1-400", value: 400, question: "This war started in 1914 and ended in 1918", answer: "World War I" },
+        { id: "1-600", value: 600, question: "This Egyptian queen had relationships with Julius Caesar and Mark Antony", answer: "Cleopatra" },
+        { id: "1-800", value: 800, question: "The Magna Carta was signed in this year", answer: "1215" },
+        { id: "1-1000", value: 1000, question: "This English king had six wives", answer: "Henry VIII" },
+      ],
+      2: [
+        { id: "2-200", value: 200, question: "This gas makes up about 78% of Earth's atmosphere", answer: "Nitrogen" },
+        { id: "2-400", value: 400, question: "The chemical symbol for this element is Fe", answer: "Iron" },
+        { id: "2-600", value: 600, question: "This physicist developed the theory of relativity", answer: "Albert Einstein" },
+        { id: "2-800", value: 800, question: "This planet is known as the Red Planet", answer: "Mars" },
+        { id: "2-1000", value: 1000, question: "This is the largest organ in the human body", answer: "Skin" },
+      ],
+      3: [
+        { id: "3-200", value: 200, question: "This 1997 movie's tagline was 'A story of love that touched every heart'", answer: "Titanic" },
+        { id: "3-400", value: 400, question: "This actor played Tony Stark in the Marvel Cinematic Universe", answer: "Robert Downey Jr." },
+        { id: "3-600", value: 600, question: "This 1994 movie about prison life starred Tim Robbins and Morgan Freeman", answer: "The Shawshank Redemption" },
+        { id: "3-800", value: 800, question: "This movie won the Best Picture Oscar in 2020", answer: "Parasite" },
+        { id: "3-1000", value: 1000, question: "This director filmed 'The Godfather' trilogy", answer: "Francis Ford Coppola" },
+      ],
+      4: [
+        { id: "4-200", value: 200, question: "This author wrote 'Romeo and Juliet'", answer: "William Shakespeare" },
+        { id: "4-400", value: 400, question: "The character Harry Potter has this lightning-shaped mark", answer: "Scar" },
+        { id: "4-600", value: 600, question: "This dystopian novel features 'Big Brother'", answer: "1984" },
+        { id: "4-800", value: 800, question: "This book trilogy includes 'The Fellowship of the Ring'", answer: "The Lord of the Rings" },
+        { id: "4-1000", value: 1000, question: "This Greek poet wrote 'The Iliad' and 'The Odyssey'", answer: "Homer" },
+      ],
+      5: [
+        { id: "5-200", value: 200, question: "This European country is shaped like a boot", answer: "Italy" },
+        { id: "5-400", value: 400, question: "The Amazon River flows through this South American country", answer: "Brazil" },
+        { id: "5-600", value: 600, question: "Mount Everest is located on the border between these two countries", answer: "Nepal and China" },
+        { id: "5-800", value: 800, question: "The longest river in Africa", answer: "Nile" },
+        { id: "5-1000", value: 1000, question: "This is the smallest country in the world by area", answer: "Vatican City" },
+      ],
+      6: [
+        { id: "6-200", value: 200, question: "This team won the 2023 Super Bowl", answer: "Kansas City Chiefs" },
+        { id: "6-400", value: 400, question: "This tennis player has won the most Grand Slam singles titles", answer: "Serena Williams" },
+        { id: "6-600", value: 600, question: "This country hosted the 2022 FIFA World Cup", answer: "Qatar" },
+        { id: "6-800", value: 800, question: "This basketball player was nicknamed 'The Answer'", answer: "Allen Iverson" },
+        { id: "6-1000", value: 1000, question: "This sport is known as the 'king of sports' in Brazil", answer: "Soccer" },
+      ],
+    };
+
+    const normalize = (s) => (s || "")
+      .toString()
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    function Jeopardy() {
+      const [score, setScore] = useState(0);
+      const [answeredQuestions, setAnsweredQuestions] = useState([]);
+      const [currentQuestion, setCurrentQuestion] = useState(null);
+      const [modalVisible, setModalVisible] = useState(false);
+      const [answerInput, setAnswerInput] = useState("");
+      const [feedback, setFeedback] = useState(null);
+      const answerInputRef = useRef(null);
+
+      const handleQuestionClick = (questionId) => {
+        if (answeredQuestions.includes(questionId)) return;
+        const [categoryId, valueStr] = questionId.split("-");
+        const value = parseInt(valueStr, 10);
+        const question = questionsData[categoryId].find((q) => q.value === value);
+        if (question) {
+          setCurrentQuestion(question);
+          setAnswerInput("");
+          setFeedback(null);
+          setModalVisible(true);
+          setTimeout(() => {
+            if (answerInputRef.current) answerInputRef.current.focus();
+          }, 0);
+        }
+      };
+
+      const compareAnswers = (userAnswer, correctAnswer) => {
+        return normalize(userAnswer) === normalize(correctAnswer);
+      };
+
+      const handleAnswerSubmit = () => {
+        if (!answerInput.trim()) return;
+        const isCorrect = compareAnswers(answerInput.trim(), currentQuestion.answer);
+        if (isCorrect) {
+          setScore((prev) => prev + currentQuestion.value);
+          setFeedback("correct");
+        } else {
+          setScore((prev) => Math.max(0, prev - currentQuestion.value));
+          setFeedback("incorrect");
+        }
+        setAnsweredQuestions((prev) => [...prev, currentQuestion.id]);
+      };
+
+      const handleSkip = () => {
+        setAnsweredQuestions((prev) => [...prev, currentQuestion.id]);
+        setModalVisible(false);
+        setCurrentQuestion(null);
+        setAnswerInput("");
+        setFeedback(null);
+      };
+
+      const handleContinue = () => {
+        setModalVisible(false);
+        setCurrentQuestion(null);
+        setAnswerInput("");
+        setFeedback(null);
+      };
+
+      const renderGameBoard = () => {
+        const values = [200, 400, 600, 800, 1000];
+        return (
+          <>
+            {categories.map((cat) => (
+              <div key={`header-${cat.id}`} className="category-header">{cat.name}</div>
+            ))}
+            {values.map((val) =>
+              categories.map((cat) => {
+                const questionId = `${cat.id}-${val}`;
+                const isAnswered = answeredQuestions.includes(questionId);
+                return (
+                  <div
+                    key={questionId}
+                    className={`value-cell ${isAnswered ? "answered" : ""}`}
+                    onClick={() => !isAnswered && handleQuestionClick(questionId)}
+                    role="button"
+                    aria-disabled={isAnswered}
+                    tabIndex={isAnswered ? -1 : 0}
+                    onKeyDown={(e) => {
+                      if (!isAnswered && (e.key === "Enter" || e.key === " ")) handleQuestionClick(questionId);
+                    }}
+                  >
+                    ${val}
+                  </div>
+                );
+              })
+            )}
+          </>
+        );
+      };
+
+      useEffect(() => {
+        const handleVisibilityChange = () => {
+          if (document.hidden && modalVisible) {
+            setModalVisible(false);
+            try { alert("Leaving the tab hides the question."); } catch (e) {}
+          }
+        };
+
+        const disableKeys = (e) => {
+          if (!modalVisible) return;
+          if (e.ctrlKey && ["c","v","u","s","C","V","U","S"].includes(e.key)) {
+            e.preventDefault();
+            try { alert("This action is disabled while the question is visible."); } catch(e) {}
+          }
+        };
+
+        const contextMenuHandler = (e) => {
+          if (modalVisible) e.preventDefault();
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        document.addEventListener("keydown", disableKeys);
+        document.addEventListener("contextmenu", contextMenuHandler);
+
+        return () => {
+          document.removeEventListener("visibilitychange", handleVisibilityChange);
+          document.removeEventListener("keydown", disableKeys);
+          document.removeEventListener("contextmenu", contextMenuHandler);
+        };
+      }, [modalVisible]);
+
+      return (
+        <>
+          <div className="score-badge">Score: ${score}</div>
+          <div className="game-board" id="gameBoard">
+            {renderGameBoard()}
+          </div>
+          {modalVisible && currentQuestion && (
+            <div className="modal" role="dialog" aria-modal="true" aria-labelledby="questionValue" aria-describedby="questionText">
+              <div className="modal-content">
+                <div className="question-value" id="questionValue">
+                  ${currentQuestion.value}
+                </div>
+                <div id="questionText" className={feedback === "correct" ? "correct" : feedback === "incorrect" ? "incorrect" : ""}>
+                  {feedback === "correct"
+                    ? "Correct!"
+                    : feedback === "incorrect"
+                    ? `Sorry — correct answer: ${currentQuestion.answer}`
+                    : currentQuestion.question}
+                </div>
+                {feedback ? (
+                  <button className="submit-btn" onClick={handleContinue}>Continue</button>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      className="answer-input"
+                      placeholder="Your answer..."
+                      value={answerInput}
+                      onChange={(e) => setAnswerInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleAnswerSubmit();
+                      }}
+                      ref={answerInputRef}
+                      autoComplete="off"
+                      onPaste={(e) => e.preventDefault()}
+                      onCut={(e) => e.preventDefault()}
+                      onCopy={(e) => e.preventDefault()}
+                    />
+                    <div>
+                      <button onClick={handleAnswerSubmit} className="submit-btn">Submit</button>
+                      <button onClick={handleSkip} className="skip-btn">Skip</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<Jeopardy />);
+  </script>
+</body>
+</html>
